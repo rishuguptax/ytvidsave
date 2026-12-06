@@ -1,0 +1,33 @@
+# Render.com deployment blueprint for YTVidSave (free web service).
+# Docs: https://render.com/docs/yaml-services  |  render.yaml is auto-detected
+# from your repository root when you create a new Web Service.
+services:
+  - type: web
+    name: ytvidsave
+    env: python
+    plan: free
+    # Render provides the PORT environment variable automatically.
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn server.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      # Signed session cookies - Render generates and protects this value.
+      - key: VFP_SECRET_KEY
+        generateValue: true
+      # Global download concurrency (free tier has 512MB RAM / fractional CPU).
+      - key: VFP_MAX_CONCURRENT_DOWNLOADS
+        value: "2"
+      - key: VFP_MAX_CONCURRENT_PER_IP
+        value: "1"
+      # Rate limits (per visitor IP).
+      - key: VFP_RATE_INFO_PER_HOUR
+        value: "40"
+      - key: VFP_RATE_DOWNLOADS_PER_HOUR
+        value: "3"
+      - key: VFP_RATE_DOWNLOADS_PER_DAY
+        value: "8"
+      # Storage lifecycle (Render's free disk is ephemeral).
+      - key: VFP_FILE_TTL_HOURS
+        value: "6"
+      - key: VFP_MAX_FILE_BYTES
+        value: "1073741824"   # 1 GiB
